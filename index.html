@@ -1,0 +1,2193 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>나의 수업 성찰 기록장</title>
+
+  <!-- 외부 라이브러리: PDF 렌더링, 긴 PDF 저장, 공유 데이터 압축 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --line: #dce4ef;
+      --line-strong: #cbd6e4;
+      --text: #152033;
+      --muted: #7d8ca5;
+      --blue: #1261ff;
+      --blue-dark: #0a47cc;
+      --green: #09b779;
+      --purple: #9a3af0;
+      --navy: #17203f;
+      --orange: #ff9a1f;
+      --danger: #d9305f;
+      --shadow: 0 2px 6px rgba(21, 32, 51, 0.08), 0 1px 2px rgba(21, 32, 51, 0.05);
+      --radius-lg: 22px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Pretendard, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+
+    .app-shell {
+      width: min(1680px, calc(100% - 28px));
+      margin: 18px auto 42px;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(430px, 0.88fr) minmax(620px, 1.12fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .editor-column,
+    .preview-column { min-width: 0; }
+
+    .step-nav,
+    .preview-toolbar {
+      display: flex;
+      align-items: center;
+      min-height: 60px;
+      padding: 0 16px;
+      margin-bottom: 18px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .step-nav { justify-content: space-between; gap: 8px; }
+
+    .step-tab {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      color: #8593ad;
+      padding: 18px 8px 16px;
+      font-size: 14px;
+      white-space: nowrap;
+      border-bottom: 2px solid transparent;
+    }
+
+    .step-tab.active {
+      color: var(--blue);
+      font-weight: 800;
+      border-bottom-color: var(--blue);
+    }
+
+    .step-arrow { color: #c4cedc; font-size: 16px; }
+
+    .editor-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      padding: 26px 24px 22px;
+      min-height: 575px;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid #e7edf5;
+    }
+
+    .heading-icon {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      border-radius: 10px;
+      background: #edf4ff;
+      color: var(--blue);
+      font-size: 21px;
+    }
+
+    .heading-icon.green { background: #eafaf4; color: var(--green); }
+    .heading-icon.purple { background: #f7edff; color: var(--purple); }
+
+    .section-heading h2 {
+      margin: 0 0 4px;
+      font-size: 21px;
+      line-height: 1.2;
+    }
+
+    .section-heading p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .step-chip {
+      margin-left: auto;
+      color: var(--blue);
+      font-weight: 800;
+      font-size: 12px;
+      padding-top: 6px;
+      white-space: nowrap;
+    }
+
+    .step-chip.green {
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: #cff8e6;
+      color: #08794f;
+    }
+
+    .step-chip.purple {
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: #f4ddff;
+      color: #8323c4;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .field.full { grid-column: 1 / -1; }
+
+    .field label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 7px;
+      color: #40506b;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .field input,
+    .field textarea,
+    .field select {
+      width: 100%;
+      border: 1px solid #d6e0ec;
+      border-radius: 12px;
+      background: #fff;
+      color: #24334e;
+      outline: none;
+      transition: 0.18s ease;
+    }
+
+    .field input,
+    .field select { height: 46px; padding: 0 14px; }
+    .field textarea { min-height: 78px; padding: 12px 14px; resize: vertical; line-height: 1.55; }
+
+    .field input:focus,
+    .field textarea:focus,
+    .field select:focus {
+      border-color: #7fa8ff;
+      box-shadow: 0 0 0 3px rgba(18, 97, 255, 0.1);
+    }
+
+    .editor-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 26px;
+    }
+
+    .hint {
+      color: #8795ab;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .hint strong { color: var(--orange); }
+
+    .btn {
+      min-height: 42px;
+      border: 0;
+      border-radius: 12px;
+      padding: 0 17px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-weight: 800;
+      transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+    .btn:disabled { cursor: not-allowed; opacity: 0.55; transform: none; }
+    .btn-primary { background: var(--blue); color: #fff; box-shadow: 0 5px 12px rgba(18, 97, 255, 0.24); }
+    .btn-primary:hover { background: var(--blue-dark); }
+    .btn-soft { background: #f0f4f9; color: #516078; }
+    .btn-green { background: #079d6b; color: #fff; }
+    .btn-outline { border: 1px solid var(--line-strong); background: #fff; color: #42506a; }
+
+    .score-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 15px;
+      margin-bottom: 18px;
+      border-radius: 13px;
+      background: #181f48;
+      color: #fff;
+      box-shadow: 0 7px 16px rgba(24, 31, 72, 0.18);
+    }
+
+    .score-summary .big-score {
+      font-size: 23px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+    }
+
+    .score-summary small { color: #cbd2ed; }
+
+    .grade-badge {
+      border: 1px solid rgba(255,255,255,.45);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-weight: 800;
+      font-size: 12px;
+    }
+
+    .diagnosis-scroll {
+      height: 305px;
+      overflow-y: auto;
+      padding-right: 8px;
+      margin-right: -3px;
+      scrollbar-width: thin;
+      scrollbar-color: #929292 transparent;
+    }
+
+    .diagnosis-scroll::-webkit-scrollbar { width: 8px; }
+    .diagnosis-scroll::-webkit-scrollbar-thumb { background: #929292; border-radius: 999px; }
+
+    .diagnosis-card {
+      padding: 14px;
+      margin-bottom: 12px;
+      border: 1px solid #e5ebf3;
+      border-radius: 12px;
+      background: #f9fbfd;
+    }
+
+    .diagnosis-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 9px;
+    }
+
+    .diagnosis-label {
+      display: inline-flex;
+      align-items: center;
+      min-width: 0;
+      padding: 4px 7px;
+      border-radius: 999px;
+      background: #eef5ff;
+      color: #1763e8;
+      border: 1px solid #bed3ff;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .diagnosis-top select {
+      margin-left: auto;
+      height: 34px;
+      min-width: 132px;
+      border: 1px solid #d7e0eb;
+      border-radius: 9px;
+      background: white;
+      padding: 0 9px;
+      color: #273651;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .question-text {
+      margin: 0 0 10px;
+      color: #3d4b63;
+      font-size: 12px;
+      line-height: 1.55;
+      font-weight: 600;
+    }
+
+    .diagnosis-card textarea {
+      width: 100%;
+      min-height: 65px;
+      border: 1px solid #d6dfeb;
+      border-radius: 8px;
+      background: #fff;
+      padding: 9px 10px;
+      resize: vertical;
+      color: #34425a;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .kpt-title {
+      margin: 18px 0 9px;
+      color: #365072;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .kpt-editor {
+      padding: 10px;
+      margin-bottom: 9px;
+      border-radius: 12px;
+      border: 1px solid;
+    }
+
+    .kpt-editor.keep { background: #effcf6; border-color: #aeeed3; }
+    .kpt-editor.problem { background: #fff4f6; border-color: #ffcbd5; }
+    .kpt-editor.try { background: #f1f7ff; border-color: #c8ddff; }
+
+    .kpt-editor strong {
+      display: block;
+      margin-bottom: 6px;
+      letter-spacing: .7px;
+      font-size: 12px;
+    }
+
+    .kpt-editor.keep strong { color: #087750; }
+    .kpt-editor.problem strong { color: #ba1742; }
+    .kpt-editor.try strong { color: #1456c7; }
+
+    .kpt-editor textarea {
+      width: 100%;
+      min-height: 55px;
+      border: 1px solid rgba(90,110,140,.22);
+      border-radius: 8px;
+      background: rgba(255,255,255,.8);
+      padding: 8px 9px;
+      resize: vertical;
+      color: #34425a;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .upload-group { margin-bottom: 18px; }
+
+    .upload-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 9px;
+      color: #31415b;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .drop-zone {
+      min-height: 94px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      border: 1.5px dashed #ccd8e7;
+      border-radius: 12px;
+      background: #fff;
+      padding: 14px;
+      transition: .15s ease;
+    }
+
+    .drop-zone.dragover {
+      border-color: var(--blue);
+      background: #f3f7ff;
+    }
+
+    .drop-zone input { display: none; }
+
+    .drop-zone label {
+      cursor: pointer;
+      color: #263754;
+      font-weight: 800;
+      font-size: 12px;
+    }
+
+    .drop-zone span {
+      display: block;
+      margin-top: 4px;
+      color: #a0acc0;
+      font-weight: 500;
+      font-size: 10px;
+      line-height: 1.5;
+    }
+
+    .upload-preview {
+      position: relative;
+      min-height: 76px;
+      margin-top: 7px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border-radius: 10px;
+      background: #f0f4f9;
+      border: 1px solid #e7edf5;
+      padding: 7px;
+    }
+
+    .upload-preview.visible { display: flex; }
+    .upload-preview img { display: block; max-width: 100%; max-height: 190px; object-fit: contain; }
+
+    .remove-file {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(20,30,50,.78);
+      color: white;
+      font-weight: 900;
+    }
+
+    .upload-file-name {
+      position: absolute;
+      left: 9px;
+      bottom: 7px;
+      max-width: calc(100% - 18px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      border-radius: 6px;
+      background: rgba(255,255,255,.92);
+      padding: 3px 6px;
+      color: #53617a;
+      font-size: 9px;
+    }
+
+    .preview-toolbar {
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 10px;
+      z-index: 10;
+    }
+
+    .preview-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: #303d55;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .preview-title .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+    .preview-frame {
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: #f8fafc;
+      box-shadow: var(--shadow);
+      overflow: auto;
+      max-height: calc(100vh - 116px);
+    }
+
+    .report-paper {
+      position: relative;
+      width: 100%;
+      min-width: 560px;
+      overflow: hidden;
+      border: 4px solid #252f43;
+      border-radius: 24px;
+      background: #fff;
+      padding: 32px 30px 26px;
+      color: #182238;
+    }
+
+    .report-watermark {
+      position: absolute;
+      top: 15px;
+      right: 11px;
+      color: #f1f4f8;
+      font-size: 54px;
+      line-height: 1;
+      font-weight: 900;
+      letter-spacing: 1px;
+      pointer-events: none;
+    }
+
+    .report-header { position: relative; text-align: center; z-index: 1; }
+
+    .report-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border-radius: 999px;
+      background: #111a2e;
+      color: #fff;
+      padding: 7px 13px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .report-kicker b { color: #ffc02c; }
+
+    .report-title {
+      margin: 12px 0 14px;
+      font-family: Georgia, "Noto Serif KR", serif;
+      font-size: clamp(28px, 3vw, 39px);
+      letter-spacing: -1.5px;
+    }
+
+    .meta-strip {
+      display: grid;
+      grid-template-columns: 1.25fr 1.2fr 1fr 1fr;
+      align-items: stretch;
+      max-width: 720px;
+      margin: 0 auto;
+      border: 1px solid #d9e2ed;
+      border-radius: 12px;
+      background: #f7f9fc;
+      overflow: hidden;
+    }
+
+    .meta-item {
+      min-width: 0;
+      padding: 9px 10px;
+      border-right: 1px solid #e0e7f0;
+    }
+
+    .meta-item:last-child { border-right: 0; }
+
+    .meta-item span {
+      display: block;
+      margin-bottom: 3px;
+      color: #91a0b7;
+      font-size: 9px;
+    }
+
+    .meta-item strong {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #25324a;
+      font-size: 11px;
+    }
+
+    .topic-wrap {
+      max-width: 790px;
+      margin: 25px auto 0;
+      padding-bottom: 13px;
+      border-bottom: 2px solid #273449;
+      text-align: center;
+    }
+
+    .topic-chip {
+      display: inline-block;
+      margin-bottom: 7px;
+      border-radius: 5px;
+      background: #edf0ff;
+      color: #485ccc;
+      padding: 4px 8px;
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    .topic-text {
+      margin: 0;
+      color: #1f2c43;
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.45;
+    }
+
+    .report-section { margin-top: 24px; }
+
+    .report-section-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin: 0 0 12px;
+      color: #27364e;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .report-section-title .check {
+      width: 17px;
+      height: 17px;
+      display: inline-grid;
+      place-items: center;
+      border-radius: 50%;
+      border: 2px solid var(--green);
+      color: var(--green);
+      font-size: 9px;
+    }
+
+    .score-layout {
+      display: grid;
+      grid-template-columns: 36% 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .score-panel {
+      border: 1px solid #e1e7ef;
+      border-radius: 15px;
+      background: linear-gradient(150deg, #f7f9fc, #edf2f8);
+      padding: 15px;
+    }
+
+    .score-panel-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #4d5c73;
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    .code-chip {
+      border-radius: 5px;
+      background: #dfe5ee;
+      padding: 5px 7px;
+      color: #42506a;
+      letter-spacing: 3px;
+    }
+
+    .score-ring {
+      --progress: 336deg;
+      width: 120px;
+      height: 120px;
+      display: grid;
+      place-items: center;
+      margin: 24px auto 17px;
+      border-radius: 50%;
+      background: conic-gradient(#202b40 0 var(--progress), #d8e0ea var(--progress) 360deg);
+      position: relative;
+    }
+
+    .score-ring::before {
+      content: "";
+      width: 96px;
+      height: 96px;
+      position: absolute;
+      border-radius: 50%;
+      background: #fff;
+    }
+
+    .ring-text {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+    }
+
+    .ring-text strong { display: block; font-size: 29px; line-height: 1; }
+    .ring-text small { display: block; margin-top: 5px; color: #8a98ad; font-size: 9px; }
+
+    .ring-grade {
+      display: inline-block;
+      margin-top: 7px;
+      border-radius: 999px;
+      background: #1a263b;
+      color: #fff;
+      padding: 4px 7px;
+      font-size: 8px;
+      font-weight: 800;
+    }
+
+    .diagnosis-summary {
+      border: 1px solid #e1e7ef;
+      border-radius: 11px;
+      background: rgba(255,255,255,.8);
+      padding: 11px;
+      color: #5e6c82;
+      font-size: 10px;
+      line-height: 1.55;
+    }
+
+    .diagnosis-summary strong {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #34435c;
+      margin-bottom: 5px;
+      font-size: 10px;
+    }
+
+    .diagnosis-summary em {
+      font-style: normal;
+      color: var(--blue);
+      background: #e8f0ff;
+      border-radius: 5px;
+      padding: 3px 5px;
+    }
+
+    .score-bars { margin-top: 13px; }
+
+    .score-bar-row {
+      display: grid;
+      grid-template-columns: 1fr 42px;
+      gap: 10px;
+      align-items: end;
+      margin-top: 9px;
+    }
+
+    .score-bar-row .label {
+      color: #4d5d76;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .bar-track {
+      height: 5px;
+      margin-top: 4px;
+      border-radius: 999px;
+      background: #dce3eb;
+      overflow: hidden;
+    }
+
+    .bar-fill { height: 100%; border-radius: inherit; transition: width .25s ease; }
+    .bar-fill.d3 { background: #2774f6; }
+    .bar-fill.e3 { background: #08a570; }
+    .bar-fill.f3 { background: #a32be3; }
+
+    .bar-score { text-align: right; font-size: 12px; font-weight: 900; }
+
+    .result-list {
+      border-top: 1px solid #e7ecf2;
+    }
+
+    .result-item {
+      padding: 10px 0;
+      border-bottom: 1px solid #e7ecf2;
+    }
+
+    .result-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 5px;
+      color: #36465e;
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    .result-code {
+      border-radius: 4px;
+      background: #edf0f4;
+      padding: 3px 5px;
+      font-size: 8px;
+    }
+
+    .result-score {
+      margin-left: auto;
+      color: #1d5ce5;
+      font-size: 9px;
+    }
+
+    .result-item p {
+      margin: 0;
+      color: #59677c;
+      font-size: 11px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+
+    .evidence-divider {
+      height: 1px;
+      margin: 10px 0 13px;
+      background: #e4e9f0;
+    }
+
+    .evidence-block { margin-top: 16px; }
+
+    .evidence-label {
+      margin-bottom: 7px;
+      text-align: center;
+      color: #5f6c80;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .evidence-image-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 140px;
+      border: 1px solid #e1e7ef;
+      border-radius: 12px;
+      background: #f8fafc;
+      overflow: hidden;
+      padding: 8px;
+    }
+
+    .evidence-image-wrap img {
+      display: block;
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+    }
+
+    .evidence-empty {
+      color: #a2adbe;
+      font-size: 11px;
+      text-align: center;
+      line-height: 1.6;
+      padding: 20px;
+    }
+
+    .report-kpt {
+      position: relative;
+      overflow: hidden;
+      margin-top: 12px;
+      border-radius: 15px;
+      padding: 14px 16px;
+      border: 1px solid;
+    }
+
+    .report-kpt.keep { background: #eafbf3; border-color: #c9f3df; }
+    .report-kpt.problem { background: #fff0f2; border-color: #ffd9df; }
+    .report-kpt.try { background: #edf5ff; border-color: #d8e8ff; }
+
+    .report-kpt .tag {
+      display: inline-block;
+      margin-bottom: 8px;
+      border-radius: 5px;
+      padding: 4px 7px;
+      font-size: 8px;
+      font-weight: 900;
+    }
+
+    .report-kpt.keep .tag { background: #c9f3df; color: #107453; }
+    .report-kpt.problem .tag { background: #ffd9df; color: #ad2042; }
+    .report-kpt.try .tag { background: #d8e8ff; color: #235ac3; }
+
+    .report-kpt p {
+      position: relative;
+      z-index: 1;
+      margin: 0;
+      color: #26334a;
+      font-size: 12px;
+      line-height: 1.55;
+      font-weight: 700;
+      white-space: pre-wrap;
+    }
+
+    .report-kpt .water-letter {
+      position: absolute;
+      top: 0;
+      right: 10px;
+      color: rgba(70, 100, 130, .08);
+      font-size: 42px;
+      font-weight: 900;
+    }
+
+    .report-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid #e3e8ef;
+      color: #6e7b8f;
+      font-size: 9px;
+    }
+
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      display: none;
+      place-items: center;
+      background: rgba(11, 19, 33, .55);
+      backdrop-filter: blur(2px);
+    }
+
+    .loading-overlay.visible { display: grid; }
+
+    .loading-box {
+      min-width: 260px;
+      padding: 23px;
+      border-radius: 16px;
+      background: white;
+      text-align: center;
+      box-shadow: 0 20px 55px rgba(0,0,0,.2);
+    }
+
+    .spinner {
+      width: 38px;
+      height: 38px;
+      margin: 0 auto 13px;
+      border-radius: 50%;
+      border: 4px solid #dfe7f1;
+      border-top-color: var(--blue);
+      animation: spin .8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: none;
+      place-items: center;
+      background: rgba(10, 18, 31, .62);
+      padding: 20px;
+    }
+
+    .modal-backdrop.visible { display: grid; }
+
+    .modal {
+      width: min(520px, 100%);
+      border-radius: 18px;
+      background: white;
+      padding: 22px;
+      box-shadow: 0 22px 60px rgba(0,0,0,.24);
+    }
+
+    .modal h3 { margin: 0 0 8px; font-size: 19px; }
+    .modal p { margin: 0 0 15px; color: #68778e; font-size: 13px; line-height: 1.55; }
+
+    .share-link-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+
+    .share-link-row input {
+      min-width: 0;
+      height: 43px;
+      border: 1px solid #d6e0ec;
+      border-radius: 10px;
+      padding: 0 11px;
+      color: #41506a;
+    }
+
+    .modal-actions { display: flex; justify-content: flex-end; margin-top: 15px; }
+
+    .setup-notice {
+      display: none;
+      margin-bottom: 14px;
+      border: 1px solid #ffdc99;
+      border-radius: 12px;
+      background: #fff9ec;
+      color: #7a5921;
+      padding: 11px 13px;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .setup-notice.visible { display: block; }
+
+    body.readonly .editor-column { display: none; }
+    body.readonly .main-grid { grid-template-columns: minmax(0, 980px); justify-content: center; }
+    body.readonly .preview-toolbar { position: static; }
+    body.readonly .preview-frame { max-height: none; overflow: visible; }
+    body.readonly .report-paper { min-width: 0; }
+    body.readonly #shareBtn { display: none; }
+    body.readonly #copyCurrentLinkBtn { display: inline-flex; }
+
+    #copyCurrentLinkBtn { display: none; }
+
+    .report-paper.exporting {
+      width: 900px !important;
+      max-width: none !important;
+      min-width: 900px !important;
+      height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
+      border-radius: 0 !important;
+    }
+
+    .report-paper.exporting * {
+      animation: none !important;
+      transition: none !important;
+    }
+
+    @media (max-width: 1120px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .preview-toolbar { position: static; }
+      .preview-frame { max-height: none; }
+      .report-paper { min-width: 650px; }
+    }
+
+    @media (max-width: 720px) {
+      .app-shell { width: min(100% - 16px, 1680px); margin-top: 8px; }
+      .editor-card { padding: 20px 16px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .step-nav { padding: 0 7px; }
+      .step-tab { font-size: 11px; padding-left: 3px; padding-right: 3px; }
+      .step-arrow { font-size: 12px; }
+      .preview-frame { padding: 5px; border-radius: 14px; }
+      .report-paper { min-width: 560px; padding: 28px 24px; }
+      .toolbar-actions .btn { padding: 0 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="main-grid">
+      <section class="editor-column">
+        <nav class="step-nav" aria-label="작성 단계">
+          <button class="step-tab active" data-step="1">1. 기본 정보 입력</button>
+          <span class="step-arrow">›</span>
+          <button class="step-tab" data-step="2">2. 자가 성찰 진단</button>
+          <span class="step-arrow">›</span>
+          <button class="step-tab" data-step="3">3. 증거자료 업로드</button>
+        </nav>
+
+        <div class="editor-card">
+          <!-- STEP 1 -->
+          <section class="editor-step" data-panel="1">
+            <header class="section-heading">
+              <div class="heading-icon">⌂</div>
+              <div>
+                <h2>성찰 기본 정보 설정</h2>
+                <p>나의 인성 및 교수 설계 리포트 표지 정보</p>
+              </div>
+              <span class="step-chip">Step 1 / 3</span>
+            </header>
+
+            <div class="form-grid">
+              <div class="field full">
+                <label for="schoolName">🏫 소속 학교명</label>
+                <input id="schoolName" data-basic="schoolName" type="text" maxlength="60" />
+              </div>
+
+              <div class="field">
+                <label for="targetClass">▱ 적용 대상 (학년/교과)</label>
+                <input id="targetClass" data-basic="targetClass" type="text" maxlength="80" />
+              </div>
+
+              <div class="field">
+                <label for="teacherName">♙ 수업자 이름 (성함)</label>
+                <input id="teacherName" data-basic="teacherName" type="text" maxlength="40" />
+              </div>
+
+              <div class="field full">
+                <label for="lessonTopic">▤ 본시 학습 단원/주제</label>
+                <input id="lessonTopic" data-basic="lessonTopic" type="text" maxlength="160" />
+              </div>
+
+              <div class="field full">
+                <label for="reflectionDate">▣ 성찰 일자</label>
+                <input id="reflectionDate" data-basic="reflectionDate" type="date" />
+              </div>
+            </div>
+
+            <footer class="editor-footer">
+              <div class="hint"><strong>💡</strong> 정확히 입력하면 완벽한 포스터가 생성됩니다.</div>
+              <button class="btn btn-primary" data-next="2">수업 체크리스트 항목 작성 →</button>
+            </footer>
+          </section>
+
+          <!-- STEP 2 -->
+          <section class="editor-step" data-panel="2" hidden>
+            <header class="section-heading">
+              <div class="heading-icon green">♙</div>
+              <div>
+                <h2>성찰 점수 및 근거 기술</h2>
+                <p>D3 설계 성찰 / E3 실행 성찰 / F3 평가 환류</p>
+              </div>
+              <span class="step-chip green">Step 2 / 3</span>
+            </header>
+
+            <div class="score-summary">
+              <div>
+                <small>자가 검증 실시간 자동 산출</small><br />
+                <span class="big-score"><span id="editorTotalScore">28</span><small> / 30점 만점</small></span>
+              </div>
+              <div style="text-align:right">
+                <small>교원 역량 성취 등급</small><br />
+                <span id="editorGrade" class="grade-badge">탁월 등급</span>
+              </div>
+            </div>
+
+            <div id="diagnosisEditor" class="diagnosis-scroll"></div>
+
+            <div class="kpt-title">✣ 데이터 기반 KPT 핵심 성찰 기술</div>
+            <div class="kpt-editor keep">
+              <strong>KEEP (수업의 잘된 점 / 증명된 강점)</strong>
+              <textarea data-kpt="keep"></textarea>
+            </div>
+            <div class="kpt-editor problem">
+              <strong>PROBLEM (수업의 아쉬운 점 / 인지적 병목)</strong>
+              <textarea data-kpt="problem"></textarea>
+            </div>
+            <div class="kpt-editor try">
+              <strong>TRY (차기 수업 환류를 위한 행동 대안)</strong>
+              <textarea data-kpt="try"></textarea>
+            </div>
+
+            <footer class="editor-footer">
+              <button class="btn btn-soft" data-prev="1">이전 단계</button>
+              <button class="btn btn-primary" data-next="3">수업 증거자료 입력 →</button>
+            </footer>
+          </section>
+
+          <!-- STEP 3 -->
+          <section class="editor-step" data-panel="3" hidden>
+            <header class="section-heading">
+              <div class="heading-icon purple">↥</div>
+              <div>
+                <h2>교육 활동 증거 자료 첨부</h2>
+                <p>수업 설계와 실행 결과를 보여 주는 시각 자료</p>
+              </div>
+              <span class="step-chip purple">Step 3 / 3</span>
+            </header>
+
+            <div class="upload-group" data-upload-index="0">
+              <div class="upload-title">▧ 1) 수업 설계안 PPT·캡처 이미지·PDF</div>
+              <div class="drop-zone">
+                <input id="evidenceInput0" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" />
+                <label for="evidenceInput0">⇧<br />파일 찾기 또는 드래그 앤 드롭
+                  <span>JPG, PNG, WEBP 또는 1쪽 PDF · 최대 20MB</span>
+                </label>
+              </div>
+              <div class="upload-preview" id="uploadPreview0">
+                <img alt="수업 설계안 미리보기" />
+                <button class="remove-file" type="button" data-remove="0" aria-label="파일 삭제">×</button>
+                <span class="upload-file-name"></span>
+              </div>
+            </div>
+
+            <div class="evidence-divider"></div>
+
+            <div class="upload-group" data-upload-index="1">
+              <div class="upload-title">▧ 2) 수업 분석 시각화 데이터 이미지·PDF</div>
+              <div class="drop-zone">
+                <input id="evidenceInput1" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" />
+                <label for="evidenceInput1">⇧<br />파일 찾기 또는 드래그 앤 드롭
+                  <span>JPG, PNG, WEBP 또는 1쪽 PDF · 최대 20MB</span>
+                </label>
+              </div>
+              <div class="upload-preview" id="uploadPreview1">
+                <img alt="수업 분석 자료 미리보기" />
+                <button class="remove-file" type="button" data-remove="1" aria-label="파일 삭제">×</button>
+                <span class="upload-file-name"></span>
+              </div>
+            </div>
+
+            <footer class="editor-footer">
+              <button class="btn btn-soft" data-prev="2">이전 단계</button>
+              <button id="completeBtn" class="btn btn-primary">리포트 최종 완성 ✓</button>
+            </footer>
+          </section>
+        </div>
+      </section>
+
+      <section class="preview-column">
+        <div class="preview-toolbar">
+          <div class="preview-title"><span class="dot"></span><span id="previewToolbarTitle">실시간 성찰 기록 포스터 미리보기</span></div>
+          <div class="toolbar-actions">
+            <button id="copyCurrentLinkBtn" class="btn btn-outline">링크 복사</button>
+            <button id="shareBtn" class="btn btn-outline">🔗 링크 공유</button>
+            <button id="pdfBtn" class="btn btn-green">▣ 긴 PDF 저장</button>
+          </div>
+        </div>
+
+        <div class="preview-frame">
+          <article id="reportPaper" class="report-paper">
+
+            <header class="report-header">
+              <div class="report-kicker"><b>✦</b> 교사 전문성 신장 역량 종합 성찰 리포트</div>
+              <h1 class="report-title">나의 수업 성찰 기록장</h1>
+
+              <div class="meta-strip">
+                <div class="meta-item"><span>소속</span><strong id="reportSchool"></strong></div>
+                <div class="meta-item"><span>적용 대상</span><strong id="reportTarget"></strong></div>
+                <div class="meta-item"><span>수업자</span><strong id="reportTeacher"></strong></div>
+                <div class="meta-item"><span>작성일</span><strong id="reportDate"></strong></div>
+              </div>
+
+              <div class="topic-wrap">
+                <span class="topic-chip">본시 수업 주제</span>
+                <p id="reportTopic" class="topic-text"></p>
+              </div>
+            </header>
+
+            <section class="report-section">
+              <div class="score-layout">
+                <div class="score-panel">
+                  <div class="score-panel-top">
+                    <span>♙ 행동지표별 성취 다이어그램</span>
+                    <span class="code-chip">D3 · E3 · F3</span>
+                  </div>
+
+                  <div id="scoreRing" class="score-ring">
+                    <div class="ring-text">
+                      <strong id="reportTotalScore">28</strong>
+                      <small>/ 30점 만점</small>
+                      <span id="reportGradeRing" class="ring-grade">탁월 등급</span>
+                    </div>
+                  </div>
+
+                  <div class="diagnosis-summary">
+                    <strong><span>● AI 역량 진단 분과별 판정</span><em id="reportGradeSmall">탁월 등급</em></strong>
+                    <span id="reportSummaryText"></span>
+                  </div>
+
+                  <div class="score-bars">
+                    <div class="score-bar-row">
+                      <div><div class="label">D3 교수·학습 설계 역량 (10점 만점)</div><div class="bar-track"><div id="d3Bar" class="bar-fill d3"></div></div></div>
+                      <div id="d3Score" class="bar-score">10점</div>
+                    </div>
+                    <div class="score-bar-row">
+                      <div><div class="label">E3 수업 실천 및 Scaffolding (10점 만점)</div><div class="bar-track"><div id="e3Bar" class="bar-fill e3"></div></div></div>
+                      <div id="e3Score" class="bar-score">8점</div>
+                    </div>
+                    <div class="score-bar-row">
+                      <div><div class="label">F3 평가 환류 및 보완 지도 (10점 만점)</div><div class="bar-track"><div id="f3Bar" class="bar-fill f3"></div></div></div>
+                      <div id="f3Score" class="bar-score">10점</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <h2 class="report-section-title"><span class="check">✓</span> 핵심 6대 자가 검증 항목별 서술 데이터</h2>
+                  <div id="diagnosisResults" class="result-list"></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="report-section">
+              <h2 class="report-section-title">▤ 주요 교육 활동 증거 자료 아카이빙</h2>
+
+              <div class="evidence-block">
+                <div class="evidence-label">수업 설계안 (PPT / 캡처본 / PDF)</div>
+                <div id="reportEvidence0" class="evidence-image-wrap"></div>
+              </div>
+
+              <div class="evidence-block">
+                <div class="evidence-label">수업 분석 대시보드 시각화</div>
+                <div id="reportEvidence1" class="evidence-image-wrap"></div>
+              </div>
+            </section>
+
+            <section class="report-section">
+              <div class="report-kpt keep">
+                <span class="tag">KEEP 잘된 점</span>
+                <p id="reportKeep"></p>
+                <span class="water-letter">K</span>
+              </div>
+              <div class="report-kpt problem">
+                <span class="tag">PROBLEM 아쉬운 점</span>
+                <p id="reportProblem"></p>
+                <span class="water-letter">P</span>
+              </div>
+              <div class="report-kpt try">
+                <span class="tag">TRY 실행 개선안</span>
+                <p id="reportTry"></p>
+                <span class="water-letter">T</span>
+              </div>
+            </section>
+
+            <footer class="report-footer">
+              <span>© 2026 교원 대상 AI 디지털 활용 교육 연수 전문 성찰 리포트 양식</span>
+              <span>AI 디지털 활용 선도교사 양성 연수</span>
+            </footer>
+          </article>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div id="loadingOverlay" class="loading-overlay" role="status" aria-live="polite">
+    <div class="loading-box">
+      <div class="spinner"></div>
+      <strong id="loadingText">처리 중입니다.</strong>
+    </div>
+  </div>
+
+  <div id="shareModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <div class="modal">
+      <h3 id="shareModalTitle">읽기 전용 공유 링크</h3>
+      <p>이 링크를 가진 사람은 비밀번호 없이 최종 리포트를 열람할 수 있습니다. 공유 시점의 내용이 링크 안에 저장되며, 증거자료가 포함되면 주소가 길어질 수 있습니다.</p>
+      <p id="shareSizeNote" style="margin-top:-6px;font-size:12px;color:#7d8ca5"></p>
+      <div class="share-link-row">
+        <input id="shareLinkInput" type="text" readonly />
+        <button id="copyShareLinkBtn" class="btn btn-primary">복사</button>
+      </div>
+      <div class="modal-actions">
+        <button id="closeShareModalBtn" class="btn btn-soft">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================
+       1. 무서버 공유 설정
+       ------------------------------------------------------------
+       작성 데이터와 압축한 증거자료를 URL의 #report= 뒤에 넣습니다.
+       별도의 데이터베이스나 로그인은 필요하지 않습니다.
+       ============================================================ */
+    const SHARE_CONFIG = {
+      maxImageWidth: 1200,
+      minImageWidth: 680,
+      maxCanvasDimension: 24000,
+      maxCanvasArea: 30_000_000,
+      targetImageBytes: 320 * 1024,
+      maxPayloadBytes: 1.1 * 1024 * 1024
+    };
+
+    const QUESTIONS = [
+      {
+        code: "D3",
+        group: "설계 성찰",
+        title: "기능 배치 & 적합성",
+        question: "자신의 본시 학습 성취기준 및 핵심 개념 달성을 위해 선정된 AI·디지털 도구의 배치 및 적합성은 적절한가?",
+        example: "예: 가상 자율주행 코딩 센서 배치 툴을 과학과 지체 저하 에너지 보정 이론과 맞물리게 활용. 모둠별 AI 차량 역학 궤적 분석 정합성 우수."
+      },
+      {
+        code: "D3",
+        group: "설계 성찰",
+        title: "기술과잉 방지 설계",
+        question: "각 단계(도입-전개-정리)의 수업 방식과 AI 기능의 연계가 기술 과잉 없이 적정하게 설계되었는가?",
+        example: "예: 수업 전체 40분 중 기기 설명은 8분에 한정하고, 나머지 시간은 탐사선 트랙 완성과 동료 트랙 시뮬레이션 개선 토론에 온전히 할애함."
+      },
+      {
+        code: "E3",
+        group: "실행 성찰",
+        title: "학습 참여 & 상호작용",
+        question: "실제 수업 실행 중 테크놀로지 활용이 학생의 능동적인 학습 참여 및 상호작용(교사-학생-AI)을 촉진하였는가?",
+        example: "예: Padlet을 통해 자신이 설계한 주행 마찰계수 가상 데이터를 실시간 공유하고, 피드백 챗봇의 변형 추천 가이드를 토대로 즉각 주행 시각 변환을 완료함."
+      },
+      {
+        code: "E3",
+        group: "실행 성찰",
+        title: "개별화 피드백(Scaffolding)",
+        question: "학습 속도 차이를 고려하여 학생 개인별로 조력과 개별화된 피드백(Scaffolding)이 실행 단계에서 이루어졌는가?",
+        example: "예: 느린 학습 보조를 위해 가상 차량 디버그 힌트봇을 활성화하여 교사 일대다 물리적 병목을 해결하고 맞춤 가속 Scaffolding을 안착시킴."
+      },
+      {
+        code: "F3",
+        group: "평가 환류",
+        title: "대시보드 기반 격차진단",
+        question: "교사용 대시보드를 통해 축적된 평가 결과(오답률, 진도율 등)를 읽고 개별 학습 상태의 사각지대를 분석하였는가?",
+        example: "예: 교사 관제 대시보드 화면으로 탈선 빈도 및 센서 배치 미완성 구간을 모니터링하여 공기 저항 개념에 결손이 난 3개 모둠을 선별함."
+      },
+      {
+        code: "F3",
+        group: "평가 환류",
+        title: "보충/심화 환류 전략",
+        question: "분석된 정량적/정성적 지표를 근거로 보충·심화 환류 전략을 수립하고, 향후 차시 개선 및 지도론 연계하였는가?",
+        example: "예: 연습 문제 주행 오답 데이터를 스프레드시트와 연동해 추적용 클리닉 일지를 만들고, 다음 차시 지점별 중력 가속 오차 보정 연습에 즉시 연동함."
+      }
+    ];
+
+    const DEFAULT_STATE = {
+      basic: {
+        schoolName: "서울미래초등학교",
+        targetClass: "초등 6학년 과학 (AI 탐방)",
+        teacherName: "심아람 교사",
+        lessonTopic: "AI 자율주행 알고리즘 가상 차고 시뮬레이션을 활용한 환경 물리 탐구",
+        reflectionDate: "2026-06-04"
+      },
+      answers: [
+        { score: 5, evidence: "가상 자율주행 코딩 센서 배치 툴을 과학과 지체 저하 에너지 보정 이론과 맞물리게 활용. 모둠별 AI 차량 역학 궤적 분석 정합성 우수." },
+        { score: 5, evidence: "수업 전체 40분 중 기기 설명은 8분에 한정하고, 나머지 시간은 탐사선 트랙 완성과 동료 트랙 시뮬레이션 개선 토론에 온전히 할애함." },
+        { score: 4, evidence: "Padlet을 통해 자신이 설계한 주행 마찰계수 가상 데이터를 실시간 공유하고, 피드백 챗봇의 변형 추천 가이드를 토대로 즉각 주행 시각 변환 완료." },
+        { score: 4, evidence: "느린 학습 보조를 위해 가상 차량 디버그 힌트봇을 활성화하여 교사 일대다 물리적 병목을 해결하고 맞춤 가속 Scaffolding 안착." },
+        { score: 5, evidence: "교사 관제 대시보드 화면으로 탈선 빈도 및 센서 배치 미완성 구간을 모니터링하여 공기 저항 개념에 결손이 난 3개 모둠을 선별 구출함." },
+        { score: 5, evidence: "연습 문제 주행 오답 데이터를 스프레드시트와 연동하여 추적용 클리닉 일지를 내렸으며 다음 차시 지점별 중력 가속 오차 보정 연습에 즉시 연동." }
+      ],
+      kpt: {
+        keep: "실시간 교사 대시보드를 통하여 수업 한가운데 학생의 성취 결손 지점을 한눈에 확인하고, 학생 맞춤형 동시적 개별화 피드백을 막힘없이 실행함.",
+        problem: "센서 코딩 조작 시 일부 태블릿 드래그 감도 저하로 지연이 생겼고, 빠른 모둠과 연수 속도가 조율되지 않아 완성 후 대기하는 유휴 시간이 일부 관제됨.",
+        try: "심화 학습용 자유 실험 가상 서킷 트랙(Extra Space)을 사전에 AI 맵핑으로 제공해 숙련 학생들이 유효한 융합 탐구를 개별적으로 추가하도록 세팅하겠음."
+      },
+      evidence: [
+        { preview: "", fileName: "", sourceType: "" },
+        { preview: "", fileName: "", sourceType: "" }
+      ]
+    };
+
+    let state = structuredClone(DEFAULT_STATE);
+    let currentStep = 1;
+    let isReadonly = false;
+
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
+    function deepClone(value) {
+      return JSON.parse(JSON.stringify(value));
+    }
+
+    function safeText(value, fallback = "-") {
+      const text = String(value ?? "").trim();
+      return text || fallback;
+    }
+
+    function getScores() {
+      const scores = state.answers.map(answer => Number(answer.score) || 0);
+      return {
+        d3: scores[0] + scores[1],
+        e3: scores[2] + scores[3],
+        f3: scores[4] + scores[5],
+        total: scores.reduce((sum, score) => sum + score, 0)
+      };
+    }
+
+    function getGrade(total) {
+      // 필요하면 이 구간만 수정하세요.
+      if (total >= 27) return { name: "탁월 등급", short: "탁월", summary: "수업 전 과정에서 AI·디지털 도구의 적정 배치와 학습 데이터 분석을 바탕으로 맞춤형 피드백 및 성찰 연계를 안정적으로 실현하고 있습니다." };
+      if (total >= 23) return { name: "우수 등급", short: "우수", summary: "AI·디지털 도구를 수업 목표와 연결하여 효과적으로 활용하고 있으며, 일부 실행 및 환류 전략을 구체화하면 더욱 높은 수준의 수업 성찰이 가능합니다." };
+      if (total >= 18) return { name: "성장 등급", short: "성장", summary: "AI·디지털 도구 활용의 기본 흐름은 갖추고 있습니다. 학습 데이터 진단과 학생별 피드백을 보다 구체적으로 연결하는 성장이 필요합니다." };
+      if (total >= 12) return { name: "도전 등급", short: "도전", summary: "도구 활용 경험을 성취기준, 학생 참여, 평가 환류와 연결하는 추가 설계가 필요합니다. 한두 가지 핵심 기능부터 단계적으로 적용해 보세요." };
+      return { name: "시작 등급", short: "시작", summary: "AI·디지털 도구의 기능보다 수업 목표와 학습자 요구를 먼저 확인하고, 작은 실천 사례부터 차근차근 축적하는 것이 좋습니다." };
+    }
+
+    function formatDate(dateString) {
+      if (!dateString) return "-";
+      const [year, month, day] = dateString.split("-");
+      return year && month && day ? `${year}-${month}-${day}` : dateString;
+    }
+
+    function createScoreOptions(selected) {
+      const labels = {
+        5: "5점 (매우 우수)",
+        4: "4점 (우수)",
+        3: "3점 (보통)",
+        2: "2점 (미흡)",
+        1: "1점 (매우 미흡)"
+      };
+      return [5,4,3,2,1].map(score =>
+        `<option value="${score}" ${Number(selected) === score ? "selected" : ""}>${labels[score]}</option>`
+      ).join("");
+    }
+
+    function renderDiagnosisEditor() {
+      const container = document.getElementById("diagnosisEditor");
+      container.innerHTML = QUESTIONS.map((item, index) => `
+        <div class="diagnosis-card">
+          <div class="diagnosis-top">
+            <span class="diagnosis-label">${item.code} ${item.group} (${item.title})</span>
+            <select data-answer-score="${index}" aria-label="${item.title} 성찰 점수">
+              ${createScoreOptions(state.answers[index].score)}
+            </select>
+          </div>
+          <p class="question-text">${item.question}</p>
+          <textarea data-answer-evidence="${index}" placeholder="${item.example}"></textarea>
+        </div>
+      `).join("");
+
+      container.querySelectorAll("[data-answer-evidence]").forEach(textarea => {
+        const index = Number(textarea.dataset.answerEvidence);
+        textarea.value = state.answers[index].evidence || "";
+        textarea.addEventListener("input", event => {
+          state.answers[index].evidence = event.target.value;
+          renderReport();
+        });
+      });
+
+      container.querySelectorAll("[data-answer-score]").forEach(select => {
+        select.addEventListener("change", event => {
+          const index = Number(event.target.dataset.answerScore);
+          state.answers[index].score = Number(event.target.value);
+          renderReport();
+        });
+      });
+    }
+
+    function renderDiagnosisResults() {
+      const container = document.getElementById("diagnosisResults");
+      container.innerHTML = QUESTIONS.map((item, index) => `
+        <div class="result-item">
+          <div class="result-head">
+            <span class="result-code">${item.code}</span>
+            <span>${item.title}</span>
+            <span class="result-score">${Number(state.answers[index].score) || 0}점</span>
+          </div>
+          <p></p>
+        </div>
+      `).join("");
+
+      container.querySelectorAll(".result-item p").forEach((paragraph, index) => {
+        paragraph.textContent = safeText(state.answers[index].evidence, "구체적인 성찰 근거를 입력하세요.");
+      });
+    }
+
+    function renderEvidence(index) {
+      const target = document.getElementById(`reportEvidence${index}`);
+      target.innerHTML = "";
+
+      if (!state.evidence[index]?.preview) {
+        const empty = document.createElement("div");
+        empty.className = "evidence-empty";
+        empty.textContent = index === 0
+          ? "수업 설계안 이미지 또는 1쪽 PDF를 업로드하면 여기에 표시됩니다."
+          : "수업 분석 시각화 이미지 또는 1쪽 PDF를 업로드하면 여기에 표시됩니다.";
+        target.appendChild(empty);
+        return;
+      }
+
+      const image = document.createElement("img");
+      image.src = state.evidence[index].preview;
+      image.alt = index === 0 ? "수업 설계안 증거자료" : "수업 분석 대시보드 증거자료";
+      image.crossOrigin = "anonymous";
+      target.appendChild(image);
+    }
+
+    function renderReport() {
+      const scores = getScores();
+      const grade = getGrade(scores.total);
+
+      document.getElementById("reportSchool").textContent = safeText(state.basic.schoolName);
+      document.getElementById("reportTarget").textContent = safeText(state.basic.targetClass);
+      document.getElementById("reportTeacher").textContent = safeText(state.basic.teacherName);
+      document.getElementById("reportDate").textContent = formatDate(state.basic.reflectionDate);
+      document.getElementById("reportTopic").textContent = safeText(state.basic.lessonTopic, "본시 학습 주제를 입력하세요.");
+
+      document.getElementById("editorTotalScore").textContent = scores.total;
+      document.getElementById("editorGrade").textContent = grade.name;
+      document.getElementById("reportTotalScore").textContent = scores.total;
+      document.getElementById("reportGradeRing").textContent = grade.name;
+      document.getElementById("reportGradeSmall").textContent = grade.name;
+      document.getElementById("reportSummaryText").textContent = grade.summary;
+
+      document.getElementById("scoreRing").style.setProperty("--progress", `${Math.max(0, Math.min(360, scores.total / 30 * 360))}deg`);
+      document.getElementById("d3Bar").style.width = `${scores.d3 * 10}%`;
+      document.getElementById("e3Bar").style.width = `${scores.e3 * 10}%`;
+      document.getElementById("f3Bar").style.width = `${scores.f3 * 10}%`;
+      document.getElementById("d3Score").textContent = `${scores.d3}점`;
+      document.getElementById("e3Score").textContent = `${scores.e3}점`;
+      document.getElementById("f3Score").textContent = `${scores.f3}점`;
+
+      document.getElementById("reportKeep").textContent = safeText(state.kpt.keep, "KEEP 내용을 입력하세요.");
+      document.getElementById("reportProblem").textContent = safeText(state.kpt.problem, "PROBLEM 내용을 입력하세요.");
+      document.getElementById("reportTry").textContent = safeText(state.kpt.try, "TRY 내용을 입력하세요.");
+
+      renderDiagnosisResults();
+      renderEvidence(0);
+      renderEvidence(1);
+    }
+
+    function syncEditorFromState() {
+      document.querySelectorAll("[data-basic]").forEach(input => {
+        input.value = state.basic[input.dataset.basic] || "";
+      });
+
+      document.querySelectorAll("[data-kpt]").forEach(textarea => {
+        textarea.value = state.kpt[textarea.dataset.kpt] || "";
+      });
+
+      state.evidence.forEach((item, index) => updateUploadPreview(index));
+      renderDiagnosisEditor();
+      renderReport();
+    }
+
+    function setStep(step) {
+      currentStep = Number(step);
+      document.querySelectorAll(".editor-step").forEach(panel => {
+        panel.hidden = Number(panel.dataset.panel) !== currentStep;
+      });
+      document.querySelectorAll(".step-tab").forEach(tab => {
+        tab.classList.toggle("active", Number(tab.dataset.step) === currentStep);
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function bindStaticEvents() {
+      document.querySelectorAll("[data-basic]").forEach(input => {
+        input.addEventListener("input", event => {
+          state.basic[event.target.dataset.basic] = event.target.value;
+          renderReport();
+        });
+      });
+
+      document.querySelectorAll("[data-kpt]").forEach(textarea => {
+        textarea.addEventListener("input", event => {
+          state.kpt[event.target.dataset.kpt] = event.target.value;
+          renderReport();
+        });
+      });
+
+      document.querySelectorAll(".step-tab").forEach(tab => {
+        tab.addEventListener("click", () => setStep(tab.dataset.step));
+      });
+
+      document.querySelectorAll("[data-next]").forEach(button => {
+        button.addEventListener("click", () => setStep(button.dataset.next));
+      });
+
+      document.querySelectorAll("[data-prev]").forEach(button => {
+        button.addEventListener("click", () => setStep(button.dataset.prev));
+      });
+
+      document.getElementById("completeBtn").addEventListener("click", () => {
+        document.querySelector(".preview-column").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
+      document.getElementById("pdfBtn").addEventListener("click", exportLongPdf);
+      document.getElementById("shareBtn").addEventListener("click", createShareLink);
+      document.getElementById("copyCurrentLinkBtn").addEventListener("click", () => copyText(location.href, "현재 링크를 복사했습니다."));
+      document.getElementById("copyShareLinkBtn").addEventListener("click", () => copyText(document.getElementById("shareLinkInput").value, "공유 링크를 복사했습니다."));
+      document.getElementById("closeShareModalBtn").addEventListener("click", closeShareModal);
+      document.getElementById("shareModal").addEventListener("click", event => {
+        if (event.target.id === "shareModal") closeShareModal();
+      });
+
+      [0, 1].forEach(index => bindUpload(index));
+      document.querySelectorAll("[data-remove]").forEach(button => {
+        button.addEventListener("click", () => removeEvidence(Number(button.dataset.remove)));
+      });
+    }
+
+    function bindUpload(index) {
+      const input = document.getElementById(`evidenceInput${index}`);
+      const zone = input.closest(".drop-zone");
+
+      input.addEventListener("change", async event => {
+        const file = event.target.files?.[0];
+        if (file) await processEvidenceFile(file, index);
+        input.value = "";
+      });
+
+      ["dragenter", "dragover"].forEach(type => {
+        zone.addEventListener(type, event => {
+          event.preventDefault();
+          zone.classList.add("dragover");
+        });
+      });
+
+      ["dragleave", "drop"].forEach(type => {
+        zone.addEventListener(type, event => {
+          event.preventDefault();
+          zone.classList.remove("dragover");
+        });
+      });
+
+      zone.addEventListener("drop", async event => {
+        const file = event.dataTransfer.files?.[0];
+        if (file) await processEvidenceFile(file, index);
+      });
+    }
+
+    async function processEvidenceFile(file, index) {
+      const maxSize = 20 * 1024 * 1024;
+      if (file.size > maxSize) {
+        alert("파일은 20MB 이하만 업로드할 수 있습니다.");
+        return;
+      }
+
+      const allowed = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+      if (!allowed.includes(file.type)) {
+        alert("JPG, PNG, WEBP 또는 PDF 파일만 업로드할 수 있습니다.");
+        return;
+      }
+
+      showLoading(file.type === "application/pdf" ? "PDF 1쪽을 이미지로 변환하고 있습니다." : "이미지를 불러오고 있습니다.");
+      try {
+        let preview;
+        let sourceType;
+        if (file.type === "application/pdf") {
+          preview = await renderSinglePagePdf(file);
+          sourceType = "pdf";
+        } else {
+          preview = await readFileAsDataUrl(file);
+          sourceType = "image";
+        }
+
+        state.evidence[index] = {
+          preview,
+          fileName: file.name,
+          sourceType
+        };
+        updateUploadPreview(index);
+        renderEvidence(index);
+      } catch (error) {
+        console.error(error);
+        alert("파일을 처리하지 못했습니다. 다른 파일로 다시 시도해 주세요.");
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function renderSinglePagePdf(file) {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      if (pdf.numPages !== 1) {
+        throw new Error("이 웹앱은 1쪽 PDF만 지원합니다.");
+      }
+
+      const page = await pdf.getPage(1);
+      const baseViewport = page.getViewport({ scale: 1 });
+
+      // 확장형 1쪽 PDF도 브라우저 캔버스 한도를 넘지 않도록 자동 축소합니다.
+      const targetWidth = 1600;
+      const maxDimension = 24000;
+      const maxArea = 120_000_000;
+      const scaleByWidth = targetWidth / baseViewport.width;
+      const scaleByHeight = maxDimension / baseViewport.height;
+      const scaleByArea = Math.sqrt(maxArea / (baseViewport.width * baseViewport.height));
+      const scale = Math.max(0.25, Math.min(scaleByWidth, scaleByHeight, scaleByArea, 2.4));
+
+      const viewport = page.getViewport({ scale });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.floor(viewport.width));
+      canvas.height = Math.max(1, Math.floor(viewport.height));
+      const context = canvas.getContext("2d", { alpha: false });
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+
+      await page.render({ canvasContext: context, viewport, background: "white" }).promise;
+      return canvas.toDataURL("image/jpeg", 0.94);
+    }
+
+    function updateUploadPreview(index) {
+      const box = document.getElementById(`uploadPreview${index}`);
+      const img = box.querySelector("img");
+      const fileName = box.querySelector(".upload-file-name");
+      const item = state.evidence[index];
+
+      if (item?.preview) {
+        img.src = item.preview;
+        fileName.textContent = item.fileName || "업로드 자료";
+        box.classList.add("visible");
+      } else {
+        img.removeAttribute("src");
+        fileName.textContent = "";
+        box.classList.remove("visible");
+      }
+    }
+
+    function removeEvidence(index) {
+      state.evidence[index] = { preview: "", fileName: "", sourceType: "" };
+      updateUploadPreview(index);
+      renderEvidence(index);
+    }
+
+    function showLoading(text) {
+      document.getElementById("loadingText").textContent = text || "처리 중입니다.";
+      document.getElementById("loadingOverlay").classList.add("visible");
+    }
+
+    function hideLoading() {
+      document.getElementById("loadingOverlay").classList.remove("visible");
+    }
+
+    async function waitForReportImages() {
+      const images = [...document.querySelectorAll("#reportPaper img")];
+      await Promise.all(images.map(image => {
+        if (image.complete) {
+          return image.decode ? image.decode().catch(() => {}) : Promise.resolve();
+        }
+        return new Promise(resolve => {
+          image.onload = resolve;
+          image.onerror = resolve;
+        });
+      }));
+    }
+
+    async function exportLongPdf() {
+      const report = document.getElementById("reportPaper");
+      showLoading("한 장짜리 긴 PDF를 만들고 있습니다.");
+
+      const originalStyle = report.getAttribute("style");
+      try {
+        await document.fonts.ready;
+        await waitForReportImages();
+
+        report.classList.add("exporting");
+        report.style.width = "900px";
+        report.style.minWidth = "900px";
+        report.style.maxWidth = "none";
+        report.style.height = "auto";
+        report.style.overflow = "visible";
+
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+        const reportWidth = report.scrollWidth;
+        const reportHeight = report.scrollHeight;
+        const maxCanvasDimension = 30000;
+        const maxCanvasArea = 120_000_000;
+        const captureScale = Math.max(0.65, Math.min(
+          2,
+          maxCanvasDimension / reportWidth,
+          maxCanvasDimension / reportHeight,
+          Math.sqrt(maxCanvasArea / (reportWidth * reportHeight))
+        ));
+
+        const canvas = await html2canvas(report, {
+          scale: captureScale,
+          useCORS: true,
+          allowTaint: false,
+          backgroundColor: "#ffffff",
+          logging: false,
+          width: reportWidth,
+          height: reportHeight,
+          windowWidth: reportWidth,
+          windowHeight: reportHeight,
+          scrollX: 0,
+          scrollY: 0
+        });
+
+        const { jsPDF } = window.jspdf;
+        const maxPdfSide = 14000;
+        const fitRatio = Math.min(1, maxPdfSide / canvas.width, maxPdfSide / canvas.height);
+        const pageWidth = Math.max(1, canvas.width * fitRatio);
+        const pageHeight = Math.max(1, canvas.height * fitRatio);
+
+        const pdf = new jsPDF({
+          orientation: pageHeight >= pageWidth ? "portrait" : "landscape",
+          unit: "px",
+          format: [pageWidth, pageHeight],
+          compress: true,
+          hotfixes: ["px_scaling"]
+        });
+
+        const imageData = canvas.toDataURL("image/jpeg", 0.94);
+        pdf.addImage(imageData, "JPEG", 0, 0, pageWidth, pageHeight, undefined, "FAST");
+
+        const teacher = safeFileName(state.basic.teacherName || "수업자");
+        const date = state.basic.reflectionDate || new Date().toISOString().slice(0,10);
+        pdf.save(`${teacher}_나의_수업_성찰_기록장_${date}.pdf`);
+      } catch (error) {
+        console.error(error);
+        alert("PDF 생성에 실패했습니다. 업로드 이미지 크기를 줄인 뒤 다시 시도해 주세요.");
+      } finally {
+        report.classList.remove("exporting");
+        if (originalStyle === null) report.removeAttribute("style");
+        else report.setAttribute("style", originalStyle);
+        hideLoading();
+      }
+    }
+
+    function safeFileName(value) {
+      return String(value).replace(/[\\/:*?"<>|]/g, "_").trim() || "수업자";
+    }
+
+    function validateBeforeShare() {
+      const required = [
+        [state.basic.schoolName, "소속 학교명"],
+        [state.basic.targetClass, "적용 대상"],
+        [state.basic.teacherName, "수업자 이름"],
+        [state.basic.lessonTopic, "본시 학습 단원/주제"],
+        [state.basic.reflectionDate, "성찰 일자"]
+      ];
+      const missing = required.find(([value]) => !String(value || "").trim());
+      if (missing) {
+        alert(`${missing[1]}을(를) 입력해 주세요.`);
+        return false;
+      }
+      return true;
+    }
+
+    function bytesToBase64Url(bytes) {
+      const chunkSize = 0x8000;
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+        const chunk = bytes.subarray(offset, Math.min(offset + chunkSize, bytes.length));
+        binary += String.fromCharCode(...chunk);
+      }
+      return btoa(binary)
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/g, "");
+    }
+
+    function base64UrlToBytes(value) {
+      const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+      const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+      const binary = atob(padded);
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index++) {
+        bytes[index] = binary.charCodeAt(index);
+      }
+      return bytes;
+    }
+
+    function dataUrlToBytes(dataUrl) {
+      const [header, encoded] = dataUrl.split(",");
+      if (!header || !encoded) throw new Error("이미지 데이터를 읽을 수 없습니다.");
+      const mimeType = header.match(/^data:(.*?);base64$/)?.[1] || "image/jpeg";
+      const binary = atob(encoded);
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index++) {
+        bytes[index] = binary.charCodeAt(index);
+      }
+      return { mimeType, bytes };
+    }
+
+    function bytesToDataUrl(bytes, mimeType = "image/jpeg") {
+      const chunkSize = 0x8000;
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+        const chunk = bytes.subarray(offset, Math.min(offset + chunkSize, bytes.length));
+        binary += String.fromCharCode(...chunk);
+      }
+      return `data:${mimeType};base64,${btoa(binary)}`;
+    }
+
+    function loadImage(dataUrl) {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error("이미지를 불러오지 못했습니다."));
+        image.src = dataUrl;
+      });
+    }
+
+    function canvasToDataUrl(canvas, quality) {
+      return canvas.toDataURL("image/jpeg", quality);
+    }
+
+    async function createShareImage(dataUrl) {
+      const image = await loadImage(dataUrl);
+      const naturalWidth = image.naturalWidth || image.width;
+      const naturalHeight = image.naturalHeight || image.height;
+      let width = Math.min(naturalWidth, SHARE_CONFIG.maxImageWidth);
+      let height = Math.max(1, Math.round(naturalHeight * width / naturalWidth));
+
+      const safeScale = Math.min(
+        1,
+        SHARE_CONFIG.maxCanvasDimension / width,
+        SHARE_CONFIG.maxCanvasDimension / height,
+        Math.sqrt(SHARE_CONFIG.maxCanvasArea / (width * height))
+      );
+      width = Math.max(1, Math.floor(width * safeScale));
+      height = Math.max(1, Math.floor(height * safeScale));
+
+      let quality = 0.82;
+      let bestDataUrl = "";
+
+      // 확장형 한 쪽 PDF도 전체 비율을 보존하되, 링크 용량에 맞춰 단계적으로 압축합니다.
+      for (let attempt = 0; attempt < 10; attempt++) {
+
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.floor(width));
+        canvas.height = Math.max(1, Math.floor(height));
+        const context = canvas.getContext("2d", { alpha: false });
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+        bestDataUrl = canvasToDataUrl(canvas, quality);
+        const { bytes } = dataUrlToBytes(bestDataUrl);
+        if (bytes.length <= SHARE_CONFIG.targetImageBytes) return bestDataUrl;
+
+        if (quality > 0.48) {
+          quality -= 0.08;
+        } else if (width > SHARE_CONFIG.minImageWidth) {
+          const newWidth = Math.max(SHARE_CONFIG.minImageWidth, Math.floor(width * 0.84));
+          width = newWidth;
+          height = Math.max(1, Math.round(naturalHeight * width / naturalWidth));
+          const limitScale = Math.min(
+            1,
+            SHARE_CONFIG.maxCanvasDimension / width,
+            SHARE_CONFIG.maxCanvasDimension / height,
+            Math.sqrt(SHARE_CONFIG.maxCanvasArea / (width * height))
+          );
+          width = Math.max(1, Math.floor(width * limitScale));
+          height = Math.max(1, Math.floor(height * limitScale));
+          quality = 0.66;
+        } else {
+          break;
+        }
+      }
+      return bestDataUrl;
+    }
+
+    async function buildSharePackage() {
+      const metadata = deepClone(state);
+      const binaryParts = [];
+      let binaryOffset = 0;
+
+      for (let index = 0; index < metadata.evidence.length; index++) {
+        const evidence = metadata.evidence[index];
+        if (!evidence?.preview) {
+          evidence.preview = "";
+          evidence.binary = null;
+          continue;
+        }
+
+        const sharePreview = await createShareImage(evidence.preview);
+        const { mimeType, bytes } = dataUrlToBytes(sharePreview);
+        evidence.preview = "";
+        evidence.binary = {
+          offset: binaryOffset,
+          length: bytes.length,
+          mimeType
+        };
+        binaryParts.push(bytes);
+        binaryOffset += bytes.length;
+      }
+
+      const metadataBytes = new TextEncoder().encode(JSON.stringify(metadata));
+      const headerLength = 8;
+      const packageBytes = new Uint8Array(headerLength + metadataBytes.length + binaryOffset);
+      packageBytes.set([77, 76, 82, 49], 0); // MLR1
+      new DataView(packageBytes.buffer).setUint32(4, metadataBytes.length, false);
+      packageBytes.set(metadataBytes, headerLength);
+
+      let writeOffset = headerLength + metadataBytes.length;
+      for (const bytes of binaryParts) {
+        packageBytes.set(bytes, writeOffset);
+        writeOffset += bytes.length;
+      }
+
+      return window.pako.deflate(packageBytes, { level: 9 });
+    }
+
+    function restoreSharePackage(compressedBytes) {
+      const packageBytes = window.pako.inflate(compressedBytes);
+      if (packageBytes.length < 8 || packageBytes[0] !== 77 || packageBytes[1] !== 76 || packageBytes[2] !== 82 || packageBytes[3] !== 49) {
+        throw new Error("지원하지 않는 공유 링크 형식입니다.");
+      }
+
+      const metadataLength = new DataView(packageBytes.buffer, packageBytes.byteOffset, packageBytes.byteLength).getUint32(4, false);
+      const metadataStart = 8;
+      const metadataEnd = metadataStart + metadataLength;
+      if (metadataEnd > packageBytes.length) throw new Error("공유 링크 데이터가 손상되었습니다.");
+
+      const metadata = JSON.parse(new TextDecoder().decode(packageBytes.subarray(metadataStart, metadataEnd)));
+      const binaryStart = metadataEnd;
+
+      metadata.evidence = (metadata.evidence || []).map(item => {
+        if (!item?.binary) return { ...item, preview: "" };
+        const start = binaryStart + item.binary.offset;
+        const end = start + item.binary.length;
+        if (start < binaryStart || end > packageBytes.length) throw new Error("증거자료 데이터가 손상되었습니다.");
+        return {
+          ...item,
+          preview: bytesToDataUrl(packageBytes.subarray(start, end), item.binary.mimeType),
+          binary: undefined
+        };
+      });
+      return metadata;
+    }
+
+    async function createShareLink() {
+      if (!validateBeforeShare()) return;
+      if (!window.pako) {
+        alert("공유 데이터 압축 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.");
+        return;
+      }
+
+      showLoading("공유 링크용 증거자료를 압축하고 있습니다.");
+      try {
+        const compressedBytes = await buildSharePackage();
+        if (compressedBytes.length > SHARE_CONFIG.maxPayloadBytes) {
+          throw new Error("공유 데이터가 너무 큽니다. 증거자료 이미지 또는 PDF의 해상도를 낮춘 뒤 다시 시도해 주세요.");
+        }
+
+        const payload = bytesToBase64Url(compressedBytes);
+        const url = new URL(location.href);
+        url.search = "";
+        url.hash = `report=${payload}`;
+        const linkBytes = new Blob([url.toString()]).size;
+        document.getElementById("shareSizeNote").textContent =
+          `공유 링크 크기: 약 ${Math.ceil(linkBytes / 1024).toLocaleString()}KB · 일부 메신저에서는 긴 주소가 잘릴 수 있으므로 ‘링크 복사’ 후 그대로 붙여 넣어 주세요.`;
+        openShareModal(url.toString());
+      } catch (error) {
+        console.error(error);
+        alert(`공유 링크 생성에 실패했습니다.\n${error.message || "업로드 자료의 크기를 줄여 주세요."}`);
+      } finally {
+        hideLoading();
+      }
+    }
+
+    async function loadSharedReport(payload) {
+      isReadonly = true;
+      document.body.classList.add("readonly");
+      document.getElementById("previewToolbarTitle").textContent = "읽기 전용 수업 성찰 리포트";
+
+      showLoading("공유된 수업 성찰 리포트를 불러오고 있습니다.");
+      try {
+        if (!window.pako) throw new Error("압축 라이브러리를 불러오지 못했습니다.");
+        state = restoreSharePackage(base64UrlToBytes(payload));
+        syncEditorFromState();
+      } catch (error) {
+        console.error(error);
+        document.querySelector(".preview-frame").innerHTML = `
+          <div style="padding:50px 20px;text-align:center;color:#5c6a80;background:white;border-radius:18px;border:1px solid #dce4ef">
+            <h2 style="color:#22314b">리포트를 열 수 없습니다.</h2>
+            <p>공유 링크가 잘렸거나 데이터가 손상되었을 수 있습니다.</p>
+          </div>`;
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function openShareModal(url) {
+      document.getElementById("shareLinkInput").value = url;
+      document.getElementById("shareModal").classList.add("visible");
+      copyText(url, "공유 링크를 복사했습니다.", false);
+    }
+
+    function closeShareModal() {
+      document.getElementById("shareModal").classList.remove("visible");
+    }
+
+    async function copyText(text, message, showAlert = true) {
+      try {
+        await navigator.clipboard.writeText(text);
+        if (showAlert) alert(message);
+      } catch {
+        const input = document.createElement("textarea");
+        input.value = text;
+        input.style.position = "fixed";
+        input.style.opacity = "0";
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand("copy");
+        input.remove();
+        if (showAlert) alert(message);
+      }
+    }
+
+    async function initialize() {
+      bindStaticEvents();
+      syncEditorFromState();
+
+      const hashParams = new URLSearchParams(location.hash.slice(1));
+      const payload = hashParams.get("report");
+      if (payload) await loadSharedReport(payload);
+    }
+
+    initialize();
+  </script>
+</body>
+</html>
